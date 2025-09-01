@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎬 Lista de Filmes</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 20px;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    section {
+      background: #fff;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      padding: 6px;
+      margin: 4px 0;
+      background: #e9ecef;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      margin-left: 5px;
+      padding: 4px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .assistido { background: #4caf50; color: white; }
+    .favorito { background: #ff9800; color: white; }
+    .remover { background: #f44336; color: white; }
+    .categoria {
+      font-size: 0.8em;
+      padding: 2px 6px;
+      margin-left: 8px;
+      border-radius: 4px;
+      background: #2196f3;
+      color: white;
+    }
+    input, select {
+      padding: 6px;
+      margin: 4px 0;
+      width: 70%;
+      max-width: 300px;
+    }
+    .barra-controle {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎬 Minha Lista de Filmes</h1>
+
+  <!-- Barra de pesquisa e filtro -->
+  <div class="barra-controle">
+    <input type="text" id="pesquisa" placeholder="🔎 Pesquisar filme">
+    <select id="filtroCategoria">
+      <option value="todas">Todas as Categorias</option>
+      <option value="Ação">Ação</option>
+      <option value="Drama">Drama</option>
+      <option value="Comédia">Comédia</option>
+      <option value="Terror">Terror</option>
+      <option value="Ficção">Ficção</option>
+    </select>
+  </div>
+
+  <!-- Adicionar filme -->
+  <section>
+    <h2>Adicionar Filme</h2>
+    <input type="text" id="novoFilme" placeholder="Digite o nome do filme">
+    <select id="novaCategoria">
+      <option value="Ação">Ação</option>
+      <option value="Drama">Drama</option>
+      <option value="Comédia">Comédia</option>
+      <option value="Terror">Terror</option>
+      <option value="Ficção">Ficção</option>
+    </select>
+    <button onclick="adicionarFilme()">Adicionar</button>
+  </section>
+
+  <section>
+    <h2>Todos os Filmes</h2>
+    <ul id="todosFilmes"></ul>
+  </section>
+
+  <section>
+    <h2>Filmes para Assistir</h2>
+    <ul id="paraAssistir"></ul>
+  </section>
+
+  <section>
+    <h2>Filmes Assistidos</h2>
+    <ul id="assistidos"></ul>
+  </section>
+
+  <section>
+    <h2>Filmes Favoritos</h2>
+    <ul id="favoritos"></ul>
+  </section>
+
+  <script>
+    const todosFilmes = document.getElementById("todosFilmes");
+    const paraAssistir = document.getElementById("paraAssistir");
+    const assistidos = document.getElementById("assistidos");
+    const favoritos = document.getElementById("favoritos");
+
+    const inputFilme = document.getElementById("novoFilme");
+    const selectCategoria = document.getElementById("novaCategoria");
+    const pesquisa = document.getElementById("pesquisa");
+    const filtroCategoria = document.getElementById("filtroCategoria");
+
+    let filmes = [];
+
+    function atualizarListas() {
+      // Limpa listas
+      todosFilmes.innerHTML = "";
+      paraAssistir.innerHTML = "";
+      assistidos.innerHTML = "";
+      favoritos.innerHTML = "";
+
+      // Filtros
+      const termoPesquisa = pesquisa.value.toLowerCase();
+      const filtro = filtroCategoria.value;
+
+      filmes.forEach((filme, index) => {
+        // Aplica filtros
+        if (
+          (termoPesquisa && !filme.nome.toLowerCase().includes(termoPesquisa)) ||
+          (filtro !== "todas" && filme.categoria !== filtro)
+        ) {
+          return;
+        }
+
+        const li = document.createElement("li");
+        li.innerHTML = `${filme.nome} <span class="categoria">${filme.categoria}</span>`;
+
+        // Botões
+        if (!filme.assistido) {
+          const btnAssistido = document.createElement("button");
+          btnAssistido.textContent = "✔ Assistido";
+          btnAssistido.className = "assistido";
+          btnAssistido.onclick = () => marcarAssistido(index);
+          li.appendChild(btnAssistido);
+        }
+
+        if (!filme.favorito) {
+          const btnFav = document.createElement("button");
+          btnFav.textContent = "★ Favorito";
+          btnFav.className = "favorito";
+          btnFav.onclick = () => marcarFavorito(index);
+          li.appendChild(btnFav);
+        }
+
+        const btnRemover = document.createElement("button");
+        btnRemover.textContent = "🗑 Remover";
+        btnRemover.className = "remover";
+        btnRemover.onclick = () => removerFilme(index);
+        li.appendChild(btnRemover);
+
+        // Distribui em listas
+        todosFilmes.appendChild(li);
+        if (!filme.assistido) paraAssistir.appendChild(li.cloneNode(true));
+        if (filme.assistido) assistidos.appendChild(li.cloneNode(true));
+        if (filme.favorito) favoritos.appendChild(li.cloneNode(true));
+      });
+    }
+
+    function adicionarFilme() {
+      const nome = inputFilme.value.trim();
+      const categoria = selectCategoria.value;
+      if (nome === "") return;
+      filmes.push({ nome, categoria, assistido: false, favorito: false });
+      inputFilme.value = "";
+      atualizarListas();
+    }
+
+    function marcarAssistido(index) {
+      filmes[index].assistido = true;
+      atualizarListas();
+    }
+
+    function marcarFavorito(index) {
+      filmes[index].favorito = true;
+      atualizarListas();
+    }
+
+    function removerFilme(index) {
+      filmes.splice(index, 1);
+      atualizarListas();
+    }
+
+    // Eventos para pesquisa e filtro
+    pesquisa.addEventListener("input", atualizarListas);
+    filtroCategoria.addEventListener("change", atualizarListas);
+  </script>
+</body>
+  </html>
